@@ -165,7 +165,10 @@ function centres(im,level){
     if(core>=29&&f>.58&&f<.91)dots.push({x,y,d});
     else if(core<=2&&f>.26&&f<.69)rings.push({x,y,d});
   }
-  if(dots.length!==4||rings.length!==2)fail('Found '+dots.length+' dots and '+rings.length+' rings. Need 4 dots and 2 rings. Check for occlusion, glare and threshold.');
+  if(dots.length!==4||rings.length!==2){
+    const count=(n,name)=>n+' '+name+(n===1?'':'s');
+    fail('Found '+count(dots.length,'dot')+' and '+count(rings.length,'ring')+'. Need 4 dots and 2 rings. Check for occlusion, glare and threshold.');
+  }
   return {dots,rings}
 }
 function transform(src){
