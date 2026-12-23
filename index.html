@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>SideDot Halo · One camera, six markers</title>
+<meta name="description" content="Try a gripper fingertip with a single camera. Move the viewpoint, tilt the slider or hide a ring. Synthetic images only.">
+<style>
+*{box-sizing:border-box}
+:root{--fg:#122b30;--sub:#516368;--key:#006f64;--line:#d8e2df;--soft:#e1f4ed;--hot:#a33b17}
+body{margin:0;background:#f1f5f3;color:var(--fg);font:16px/1.57 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1216px;margin:auto;padding:18px 32px 38px}
+header,.row,.bar,.legend,.tabs,.transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:7px 0 16px;border-bottom:1px solid #c8d6d2}
+.brand{font-size:25px;font-weight:770;letter-spacing:-1px;display:flex;align-items:center;gap:11px}
+.brand svg{width:38px;border-radius:10px;background:var(--fg)}
+.eyebrow{font:650 12px/1.5 Consolas,monospace;letter-spacing:1.2px}
+.intro{margin:21px 0 19px}
+h1{font-size:clamp(21px,2.4vw,32px);line-height:1.36;margin:0 0 4px;font-weight:740}
+h2{font-size:17px;margin:0}
+p{margin:5px 0 0}
+.sub,small{color:var(--sub);font-size:13px}
+button,.file{cursor:pointer;border-radius:9px;border:1px solid #c7d7d1;background:white;color:var(--fg);padding:9px 14px;line-height:1.3;font-size:14px;font-weight:600;font-family:inherit;text-align:center}
+button:hover:not(:disabled),.file:hover{border-color:var(--key);background:#edf8f4}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid #39c9ac;outline-offset:2px}
+.primary,.primary:hover:not(:disabled),.file,.file:hover{color:white;background:var(--key);border-color:var(--key)}
+.file{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:13px 20px;position:relative}
+.file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.tag{padding:4px 10px;font-size:12px;font-weight:650;background:var(--soft);color:var(--key);border-radius:7px}
+.warn{color:var(--hot);background:#fff0df}
+.grid{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(340px,1fr);gap:18px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:20px}
+.view{background:#13292e;border:1px solid #1b3036;color:#f9fcfb;padding:14px}
+.screen{background:#091a1e;position:relative;overflow:hidden;border-radius:10px}
+canvas{display:block;width:100%;height:clamp(280px,46vh,522px);object-fit:contain}
+.screen>[hidden]{display:none}
+.legend{font-size:13px;margin:11px 3px 0;color:#dfeeed;justify-content:space-between}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #4eeed2;border-radius:100%;margin-right:7px;vertical-align:-1px}
+.legend span+span:before{border-color:#ff9058}
+#clock{margin-left:auto;font:13px Consolas,monospace}
+.tabs{margin-top:14px;gap:6px}
+.tabs button{color:#dae9e7;border-color:#466068;background:transparent;padding:9px 8px;flex:1;font-size:13px;white-space:nowrap}
+.tabs button[aria-pressed=true],.tabs button:hover:not(:disabled){background:#baf7df;border-color:#baf7df;color:var(--fg)}
+.transport{margin-top:10px}
+.transport button{padding:7px 12px}
+input[type=range]{accent-color:#14ab90;min-width:50px;flex:1}
+[hidden]{display:none!important}
+.desc{margin:13px 3px 0;font-size:13px;color:#bed0d1}
+#note{min-height:2.6em;margin-top:12px;border-radius:8px;padding:8px 11px;font-size:14px;overflow-wrap:anywhere}
+#note.good{color:#005b51;background:#e8f7f1}
+#note.bad{color:#8c361c;background:#fff0e4}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.metric{background:#f4f7f6;border-radius:12px;padding:10px 14px;min-width:0}
+.metric:first-child{grid-column:span 2;background:#eff8f5}
+.metric strong{font:650 31px/1.25 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-right:6px}
+.metric:first-child strong{font-size:48px;color:var(--key)}
+.metric div{color:#486064;font-size:13px}
+.metric>span{font-size:14px}
+.bar button{flex:1}
+.tune{font-size:13px;margin:12px 0;display:flex;align-items:center;gap:11px;color:var(--sub)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:11px 0}
+.strip button{padding:9px 3px;font-size:13px}
+.strip .ready{background:#e5f5ed;color:var(--key);border-color:#95cdbb}
+.wide{width:100%}
+details{margin:16px 0 0;color:#44575e;font-size:14px}
+summary{cursor:pointer;font-weight:650;color:var(--fg)}
+ol{padding-left:22px}li{margin:7px 0}
+footer{padding-top:16px;color:var(--sub);font-size:13px}
+@media(max-width:830px){main{padding:14px}.grid{grid-template-columns:1fr;gap:12px}.panel{padding:15px}.view{padding:10px}.intro{margin:12px 0}canvas{height:clamp(235px,40vh,440px)}.tabs{gap:4px}.tabs button{font-size:12px;padding:9px 4px}.eyebrow{display:none}.file{padding:11px 14px}.brand{font-size:21px}.brand svg{width:31px}}
+@media(max-width:410px){button,.file{font-size:13px;padding:9px}.bar{gap:5px}.tabs button{font-size:11px}.legend{font-size:12px;gap:6px}.metric strong{font-size:25px}}
+@media(max-width:500px){.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.tabs button{font-size:13px}.legend{font-size:11px}.file{font-size:12px}.tag{font-size:11px}.metric strong{font-size:27px}}
+.brand{font-size:clamp(20px,2vw,26px);white-space:nowrap}
+.sub,.desc,.tabs button,.strip button,.metric div,.tune,footer,small,.legend{font-size:14px}
+.intro .sub{font-size:16px}
+.project{margin-top:22px;border-top:1px solid #c8d6d2;padding-top:16px}
+.project a{color:#00685d;text-underline-offset:3px}
+.project p{max-width:86ch}
+@media(max-width:650px){.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.file{font-size:14px}.intro .sub{font-size:15px}.brand svg{width:28px}.brand{gap:7px}.legend{font-size:13px}.grid>section{min-width:0}.metric strong{font-size:27px}}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#8ce4ca"><circle cx="9" cy="10" r="3"/><circle cx="31" cy="10" r="3"/><circle cx="9" cy="30" r="3"/><circle cx="31" cy="30" r="3"/></g><g fill="#ff9353"><circle cx="20" cy="10" r="3"/><circle cx="20" cy="23" r="3"/></g></svg>SideDot Halo</div>
+<label class="file">+ Open video or photo<input id="input" type="file" accept="video/*,image/*"></label></header>
+<div class="intro row"><div><h1>Did the camera move, or did the fingertip tilt?</h1><p class="sub">Try Camera, Tilt and Hide. The reader tracks four fixed dots and two moving rings in synthetic images.</p></div><button id="demo">Load example</button></div>
+<div class="grid">
+<section>
+<div class="view panel">
+<div class="screen"><canvas id="scope" width="700" height="700" aria-label="Camera frame with six tracked targets"></canvas></div>
+<div class="legend"><span>Fixed dots</span><span>Moving rings</span><output id="clock"></output></div>
+<div class="tabs" id="tabs"></div>
+<div class="transport" id="transport" hidden><button id="play">Play</button><button id="back" aria-label="Back 40 ms">−</button><input aria-label="Playback position" type="range" id="seek" value="0" min="0" max="1" step=".001"><button id="next" aria-label="Forward 40 ms">＋</button></div>
+<p class="desc" id="desc"></p>
+</div>
+<details open><summary>How to film the test</summary>
+<ol><li>Face the six marks toward the rear camera. Turn off mirroring. Fill about 70% of the short side. Use a dark matte background and diffuse front lighting.</li><li>Hold the base still. Lock focus and exposure. Record two seconds at rest, press gently, hold, then release. Use the timeline to seek or step by 40 ms.</li><li>Check all six crosshairs. Adjust lighting or the threshold before setting zero. Consecutive photos share a baseline. Reset it after any setup change.</li></ol>
+</details>
+</section>
+<section class="panel">
+<div class="row"><h2>Change from rest</h2><span id="source" class="tag"></span></div>
+<div id="note" role="status"></div>
+<div class="metrics"><div class="metric"><div>Down</div><strong id="down">—</strong><span>mm</span></div><div class="metric"><div>Right</div><strong id="right">—</strong><span>mm</span></div><div class="metric"><div>Clockwise</div><strong id="tilt">—</strong><span>°</span></div></div>
+<div class="bar"><button id="zero" class="primary">Set zero at rest</button><button id="reset">Clear zero</button></div>
+<label class="tune">Brightness threshold<input type="range" id="level" min="48" max="244" value="178" step="1"><output id="levelText">178</output></label>
+<p class="sub" id="ref"></p>
+<hr>
+<div class="row"><h2>Capture three frames</h2><small id="count">0 / 3</small></div>
+<p class="sub">Setting zero saves the first frame. Pause at each stage to select or replace a frame.</p>
+<div class="strip"><button id="slot0" disabled>Rest</button><button id="slot1">+ Press</button><button id="slot2">+ Release</button></div>
+<button class="wide primary" id="export">Export 16∶9 comparison</button>
+<p id="action" class="sub" aria-live="polite"></p>
+</section></div>
+<section class="project"><h2>Inside the fingertip</h2><p>Four TPU beams suspend the slider in a PETG frame. The rings show how the slider moves relative to the frame. This is a CAD concept with synthetic examples. There are no physical test results yet.</p><p><a href="https://github.com/MingyuLi018/sidedot-halo#how-the-fingertip-would-be-printed">Explore the CAD view, material choices and U1 test plan</a></p></section>
+<footer>All processing stays in this tab. The scale assumes a 36 × 26 mm rectangle. Frame flex, out-of-plane motion and mirroring can distort results. Decimal places do not establish accuracy. The reader cannot measure force.</footer>
+</main>
+<video id="video" playsinline muted preload="auto" aria-hidden="true" style="position:fixed;left:-8px;top:0;width:2px;height:2px;pointer-events:none"></video>
+<script id="engine">
+"use strict";
+const fail=msg=>{throw new Error(msg)}, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function centres(im,level){
+  const {data,width:w,height:h}=im,n=w*h,side=Math.min(w,h);
+  if(side<190)fail('Resolution too low. Try the original video.');
+  const bright=new Uint8Array(n),q=new Int32Array(n),seen=new Uint8Array(n);
+  for(let i=0;i<n;i++){let j=i*4;bright[i]=(data[j]*77+data[j+1]*150+data[j+2]*29)>=level*256?1:0}
+  let dots=[],rings=[];
+  for(let i=0;i<n;i++){
+    if(!bright[i]||seen[i])continue;
+    let x1=w,x2=0,y1=h,y2=0,sx=0,sy=0,last=1;
+    q[0]=i;seen[i]=1;
+    for(let j=0;j<last;j++){
+      const k=q[j],x=k%w,y=(k/w)|0;
+      x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y);sx+=x;sy+=y;
+      if(x>0 && bright[k-1] && !seen[k-1]){seen[k-1]=1;q[last++]=k-1}
+      if(x<w-1 && bright[k+1] && !seen[k+1]){seen[k+1]=1;q[last++]=k+1}
+      if(k>=w && bright[k-w] && !seen[k-w]){seen[k-w]=1;q[last++]=k-w}
+      if(k<n-w && bright[k+w] && !seen[k+w]){seen[k+w]=1;q[last++]=k+w}
+    }
+    let a=x2-x1+1,b=y2-y1+1,d=(a+b)/2,f=last/(a*b);
+    if(x1===0||y1===0||x2===w-1||y2===h-1||d<Math.max(7,.018*side)||d>.15*side||a/b<.71||a/b>1.4)continue;
+    let x=sx/last,y=sy/last;
+    if(Math.hypot(x-(x1+x2)/2,y-(y1+y2)/2)>.075*d)continue;
+    let core=0,rim=0,out=0;
+    for(let j=0;j<32;j++){
+      let angle=Math.PI*j/16;
+      function light(r){
+        const xx=Math.round(x+r*a*Math.cos(angle)),yy=Math.round(y+r*b*Math.sin(angle));
+        return xx<0||yy<0||xx>=w||yy>=h?0:bright[yy*w+xx]
+      }
+      core+=light(.15);rim+=light(.4);out+=light(.56)
+    }
+    if(rim<25||out>7)continue;
+    // Threshold selects the component. Include partially covered rim pixels
+    // in its centroid to reduce jitter during subpixel motion.
+    let mass=0,wx=0,wy=0;
+    for(let yy=y1-1;yy<=y2+1;yy++)for(let xx=x1-1;xx<=x2+1;xx++){
+      if(((xx-x)/a)**2+((yy-y)/b)**2>.585**2)continue;
+      let l=4*(xx+yy*w);
+      let value=(data[l]*77+data[l+1]*150+data[l+2]*29)/256;
+      let weight=Math.max(0,Math.min(1,(value-level+65)/130));
+      mass+=weight;wx+=xx*weight;wy+=yy*weight
+    }
+    if(mass<1)continue;
+    x=wx/mass;y=wy/mass;
+    if(core>=29&&f>.58&&f<.91)dots.push({x,y,d});
+    else if(core<=2&&f>.26&&f<.69)rings.push({x,y,d});
+  }
+  if(dots.length!==4||rings.length!==2)fail('Found '+dots.length+' dots and '+rings.length+' rings. Need 4 dots and 2 rings. Check for occlusion, glare and threshold.');
+  return {dots,rings}
+}
+function transform(src){
+  const target=[[-18,5],[18,5],[18,31],[-18,31]];
+  const m=[];
+  src.forEach(({x,y},i)=>{
+    let [a,b]=target[i];
+    m.push([x,y,1,0,0,0,-a*x,-a*y,a],[0,0,0,x,y,1,-b*x,-b*y,b])
+  });
+  for(let i=0;i<8;i++){
+    let pivot=i;
+    for(let j=i+1;j<8;j++)if(Math.abs(m[j][i])>Math.abs(m[pivot][i]))pivot=j;
+    [m[i],m[pivot]]=[m[pivot],m[i]];
+    let div=m[i][i];if(Math.abs(div)<1e-8)fail('Invalid reference geometry.');
+    for(let k=i;k<9;k++)m[i][k]/=div;
+    for(let j=0;j<8;j++)if(j!==i){let t=m[j][i];for(let k=i;k<9;k++)m[j][k]-=m[i][k]*t}
+  }
+  let a=m.map(row=>row[8]);
+  return ({x,y})=>{const d=a[6]*x+a[7]*y+1;return {x:(a[0]*x+a[1]*y+a[2])/d,y:(a[3]*x+a[4]*y+a[5])/d}};
+}
+function solve(im,level){
+  let {dots,rings}=centres(im,level);
+  dots.sort((a,b)=>a.y-b.y);
+  const byX=(a,b)=>a.x-b.x;
+  const [tl,tr]=dots.slice(0,2).sort(byX),[bl,br]=dots.slice(2).sort(byX);
+  const f=[bl,br,tr,tl],s=f.map((p,i)=>dist(p,f[(i+1)%4])/[36,26,36,26][i]);
+  let scale=s.reduce((a,b)=>a+b,0)/4;
+  if(Math.min(...s)<3.5||Math.max(...s)/Math.min(...s)>1.22||Math.min(bl.y,br.y)-Math.max(tl.y,tr.y)<.16*Math.min(im.width,im.height))fail('Face the camera squarely, pad up. Fill about 70% of the short side.');
+  if(dots.some(p=>Math.abs(p.d/scale-3.3)>.85)||rings.some(p=>Math.abs(p.d/scale-5.36)>1.08))fail('Inconsistent marker sizes. Check the rings and exposure.');
+  const project=transform(f);
+  rings.sort((a,b)=>project(a).y-project(b).y);
+  const [a,b]=rings.map(project);
+  const length=dist(a,b);
+  if(!Number.isFinite(length)||Math.abs(length-17)>.65||Math.max(Math.abs(a.x),Math.abs(b.x),Math.abs(a.y-14),Math.abs(b.y-31))>2.6)fail('Unexpected ring spacing or position. Check the orientation and occlusions.');
+  return {f,rings,x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle:Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI,length,scale}
+}
+function relative(z,p){return [z.y-p.y,p.x-z.x,p.angle-z.angle]}
+</script>
+<script>
+"use strict";
+const $=s=>document.getElementById(s),v=$('video'),scope=$('scope'),ctx=scope.getContext('2d',{willReadFrequently:true});
+let kind='demo',url=null,frame=null,point=null,base=null,shots=[],example=0,seq=0,loading=false,miss=0;
+const labels=['Rest','Camera','Press','Tilt','Release','Hide'];
+const cases=[[0,0,0],[0,0,0],[.60,0,0],[.75,.30,1.5],[.03,0,0],[.6,0,0]];
+const K=['Rest','Press','Release'];
+const signed=(x,n)=>Math.abs(x)<.5/10**n?(0).toFixed(n):(x>0?'+':'−')+Math.abs(x).toFixed(n);
+const resize=(w,h)=>{scope.width=w;scope.height=h};
+function synth(i){
+  const [dy,dx,a]=cases[i];
+  resize(800,720);
+  let g=ctx.createLinearGradient(0,0,800,720);g.addColorStop(0,'#bacac8');g.addColorStop(1,'#809997');
+  ctx.fillStyle=g;ctx.fillRect(0,0,800,720);
+  ctx.save();ctx.translate(400+(i===1?48:0),361+(i===1?20:0));ctx.rotate(i===1?.105:0);ctx.scale(13,-13);ctx.translate(0,-22);
+  const black='#1b2228',white='#fcfcfa';
+  function block(x,y,w,h,r,c=black){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+  function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+  block(-22,0,44,8,2.5);block(-22,0,7.4,35,2.3);block(14.6,0,7.4,35,2.3);
+  for(let x of [-18,18])for(let y of [5,31])circle(x,y,1.65,white);
+  for(let s of [-1,1])for(let y of [18,27]){
+    ctx.strokeStyle=black;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(s*15.2,y);
+    let yy=y-dy-s*4*Math.sin(a*Math.PI/180);
+    ctx.bezierCurveTo(s*10.3,y,s*9+dx,yy,s*4+dx,yy);ctx.stroke()
+  }
+  ctx.translate(dx,22.5-dy);ctx.rotate(-a*Math.PI/180);ctx.translate(0,-22.5);
+  block(-5,10,10,32,1.1);block(-4.3,10,8.6,28,.8,'#777d81');
+  block(-8.7,41,17.4,3,1.1,'#283031');block(-9,40,18,2.8,1.1);
+  for(let y of [14,31]){
+    circle(0,y,3.5,black);circle(0,y,2.68,white);circle(0,y,1.65,black)
+  }
+  if(i===5)block(-5,27,10,8,1.5,'#866b58');
+  ctx.restore()
+}
+function trace(c,p){
+  const s=p.scale;
+  c.save();c.strokeStyle='#12d6be';c.lineWidth=Math.max(1,s*.12);
+  c.setLineDash([.6*s,.45*s]);c.beginPath();
+  p.f.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();c.stroke();c.setLineDash([]);
+  c.strokeStyle='#ff8846';c.lineWidth=Math.max(1.5,.16*s);
+  c.beginPath();c.moveTo(p.rings[0].x,p.rings[0].y);c.lineTo(p.rings[1].x,p.rings[1].y);c.stroke();
+  for(let q of p.f.concat(p.rings)){
+    c.strokeStyle=p.f.includes(q)?'#00b49b':'#ff843e';
+    c.beginPath();c.arc(q.x,q.y,.5*q.d+s*.5,0,2*Math.PI);
+    c.moveTo(q.x-s*.85,q.y);c.lineTo(q.x+s*.85,q.y);
+    c.moveTo(q.x,q.y-s*.85);c.lineTo(q.x,q.y+s*.85);c.stroke()
+  }
+  c.restore()
+}
+function note(text,bad=false){$('note').textContent=text;$('note').className=bad?'bad':'good'}
+function time(){return kind==='demo'?labels[example]:kind==='video'?v.currentTime.toFixed(2)+' s':'Local photo'}
+function ui(){
+  const valid=!!point&&!loading,ok=valid&&base,paused=kind!=='video'||v.paused;
+  const data=ok?relative(base,point):null;
+  ['down','right','tilt'].forEach((k,i)=>$(k).textContent=data?signed(data[i],i===2?1:2):'—');
+  $('zero').disabled=!valid||!paused;
+  $('reset').disabled=!base;
+  $('ref').textContent=base?'Zero set · '+shots[0].time+'. Re-zeroing or changing the threshold clears the selection.':'Pause at rest to set zero.';
+  $('clock').textContent=time();
+  $('source').textContent=kind==='demo'?'Synthetic input':kind==='photo'?'Local photo':'Local video';
+  $('source').className=kind==='demo'?'tag warn':'tag';
+  $('count').textContent=shots.filter(Boolean).length+' / 3';
+  for(let i=0;i<3;i++){
+    $('slot'+i).disabled=!i||!ok||!paused;
+    $('slot'+i).textContent=shots[i]?'✓ '+K[i]:(i?'+ ':'')+K[i]+(i?'':'');
+    $('slot'+i).className=shots[i]?'ready':''
+  }
+  $('export').disabled=shots.filter(Boolean).length!==3;
+  $('tabs').hidden=kind!=='demo';$('transport').hidden=kind!=='video';
+  $('play').textContent=v.paused?'Play':'Pause';
+  $('desc').textContent=kind==='demo'?'These are generated frames processed by the reader. Try Camera to move only the viewpoint, or Hide to block one ring.':kind==='video'?'Pause on an unloaded frame to set zero. If your video codec is unsupported, use three still images.':'Open one photo at a time. Set zero at rest, then load the press and release images.'
+}
+function processFrame(){
+  point=null;
+  if(!frame){ui();return}
+  ctx.putImageData(frame,0,0);
+  try{
+    point=solve(frame,+$('level').value);trace(ctx,point);
+    note(base?'4 dots and 2 rings · spacing '+point.length.toFixed(2)+' mm':'4 dots and 2 rings. Check all crosshairs before setting zero.')
+  }catch(e){note('No reading · '+e.message,true)}
+  ui()
+}
+function grab(i){
+  if(loading||!point||(!base&&i)||kind==='video'&&!v.paused)return;
+  if(!i){base=point;shots=[]}
+  if(kind==='demo'&&((i===1&&![2,3].includes(example))||(i===2&&example!==4))){
+    $('action').textContent=i===1?'Choose Press or Tilt first.':'Choose Release first.';return
+  }
+  if(kind==='video'&&shots.some((s,k)=>s&&k!==i&&((k<i&&s.at>=v.currentTime)||(k>i&&s.at<=v.currentTime)))){
+    $('action').textContent='Choose distinct frames in time order.';return
+  }
+  if(kind==='photo'&&shots.some((s,k)=>s&&k!==i&&s.id===seq)){
+    $('action').textContent='Open the next photo first.';return
+  }
+  const copy=document.createElement('canvas');copy.width=scope.width;copy.height=scope.height;
+  copy.getContext('2d').drawImage(scope,0,0);
+  shots[i]={image:copy,data:relative(base,point),time:time(),at:v.currentTime,id:seq,point};
+  $('action').textContent=K[i]+' saved · '+time();
+  processFrame()
+}
+function reset(){
+  shots=[];base=null;$('action').textContent='';processFrame()
+}
+function stop(){
+  v.pause();v.removeAttribute('src');v.load();
+  if(url)URL.revokeObjectURL(url);url=null
+}
+function showDemo(i){
+  example=i;synth(i);frame=ctx.getImageData(0,0,scope.width,scope.height);
+  [...$('tabs').children].forEach((button,j)=>button.setAttribute('aria-pressed',i===j));
+  processFrame()
+}
+function initDemo(){
+  seq++;kind='demo';stop();loading=false;shots=[];base=null;$('level').value=178;$('levelText').textContent=178;
+  showDemo(0);grab(0);showDemo(3);$('action').textContent='Capture the tilted frame, then the release. The export is labelled as a synthetic example.'
+}
+function drawSource(o,w,h){
+  if(!w||!h)return;
+  let ratio=Math.min(1,1400/Math.max(w,h));
+  resize(Math.round(w*ratio),Math.round(h*ratio));
+  if(o!==v){ctx.fillStyle='#111';ctx.fillRect(0,0,scope.width,scope.height)}
+  ctx.drawImage(o,0,0,scope.width,scope.height);
+  const pixels=ctx.getImageData(0,0,scope.width,scope.height);
+  if(o===v&&pixels.data[3]===0){
+    loading=true;point=null;ui();
+    if(++miss===5&&v.currentTime===0){v.currentTime=Math.min(.005,v.duration/2);return}
+    if(miss>70){errorFile();return}
+    requestAnimationFrame(videoFrame);return
+  }
+  miss=0;frame=pixels;
+  loading=false;processFrame()
+}
+function videoFrame(){
+  if(kind!=='video'||v.readyState<2||v.seeking)return;
+  $('seek').value=v.currentTime;drawSource(v,v.videoWidth,v.videoHeight)
+}
+function errorFile(){
+  loading=false;point=frame=null;ctx.clearRect(0,0,scope.width,scope.height);ui();
+  note('Cannot decode this file. Try H.264 MP4, JPEG or PNG.',true)
+}
+function openFile(file){
+  if(!file)return;
+  let token=++seq;
+  const k=file.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(file.name)?'video':'photo';
+  if(k!=='photo'||kind!=='photo'){shots=[];base=null}
+  kind=k;loading=true;miss=0;point=frame=null;stop();ctx.clearRect(0,0,scope.width,scope.height);
+  $('action').textContent='';ui();note('Reading locally…');url=URL.createObjectURL(file);
+  if(k==='video'){
+    v.onloadedmetadata=()=>{if(token===seq)$('seek').max=v.duration};
+    v.onloadeddata=()=>{if(token===seq)videoFrame()};
+    v.onerror=()=>{if(token===seq&&v.hasAttribute('src'))errorFile()};
+    v.src=url
+  }else{
+    const img=new Image();
+    img.onload=()=>{if(token===seq)drawSource(img,img.naturalWidth,img.naturalHeight)};
+    img.onerror=()=>{if(token===seq)errorFile()};img.src=url
+  }
+}
+function seekTo(t){
+  if(!Number.isFinite(v.duration))return;
+  v.pause();const target=Math.max(0,Math.min(t,v.duration));
+  if(Math.abs(v.currentTime-target)<.0001&&!v.seeking){videoFrame();return}
+  loading=true;point=null;ui();note('Seeking…');v.currentTime=target
+}
+$('input').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+$('demo').onclick=initDemo;
+$('level').oninput=e=>{$('levelText').textContent=e.target.value;reset()};
+$('reset').onclick=reset;
+$('zero').onclick=()=>{if(kind==='demo'&&![0,1].includes(example)){showDemo(0)}grab(0)};
+$('slot1').onclick=()=>grab(1);$('slot2').onclick=()=>grab(2);
+$('seek').oninput=e=>seekTo(+e.target.value);
+$('back').onclick=()=>seekTo(v.currentTime-.04);$('next').onclick=()=>seekTo(v.currentTime+.04);
+$('play').onclick=()=>{if(v.paused)v.play().catch(errorFile);else v.pause()};
+v.onseeked=videoFrame;v.onpause=videoFrame;v.onended=videoFrame;
+v.onplay=()=>{let last=-1;function render(){if(v.paused||kind!=='video')return;if(Math.abs(v.currentTime-last)>.06){last=v.currentTime;videoFrame()}requestAnimationFrame(render)}render()};
+labels.forEach((title,i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>showDemo(i);$('tabs').append(b)});
+function report(){
+  if(shots.filter(Boolean).length!==3)return;
+  const out=document.createElement('canvas');out.width=1920;out.height=1080;
+  const c=out.getContext('2d');
+  const text=(s,x,y,size=30,weight=500,color='#112d31')=>{
+    c.fillStyle=color;c.font=weight+' '+size+'px "Segoe UI",Arial,sans-serif';c.fillText(s,x,y)
+  };
+  c.fillStyle='#f0f5f3';c.fillRect(0,0,1920,1080);
+  text('SideDot Halo',64,91,62,730);
+  text('How far does the slider move and return?',65,147,33,550,'#4a6466');
+  c.textAlign='right';text(kind==='demo'?'SYNTHETIC EXAMPLE  /  NO PRINT DATA':'LOCAL INPUT  /  UNCALIBRATED',1856,80,27,720,'#a44521');
+  text('Four fixed dots    /    Two moving rings',1856,137,26,550,'#486164');c.textAlign='left';
+  shots.forEach((s,i)=>{
+    const x=64+i*604,y=188,w=584,h=580;
+    c.fillStyle='#122b30';c.beginPath();c.roundRect(x,y,w,h,20);c.fill();
+    const ps=s.point.f,im=s.image,cx=ps.reduce((t,q)=>t+q.x,0)/4,cy=ps.reduce((t,q)=>t+q.y,0)/4-4*s.point.scale;
+    const dim=Math.min(im.width,im.height,56*s.point.scale),lx=Math.min(im.width-dim,Math.max(0,cx-dim/2)),ly=Math.min(im.height-dim,Math.max(0,cy-dim/2));
+    c.save();c.beginPath();c.roundRect(x,y,w,h,20);c.clip();c.drawImage(im,lx,ly,dim,dim,x+2,y,h,h);c.restore();
+    text(['01   Rest','02   Press','03   Release'][i],x,824,38,700);
+    if(kind==='video'){c.textAlign='right';text(s.time,x+w,824,26,500,'#536c6c');c.textAlign='left'}
+    text(signed(s.data[0],2)+' mm',x,894,52,700,'#006d5d');
+    text('down',x+292,890,27,550,'#3b5c59');
+    text('Right  '+signed(s.data[1],2)+' mm     |     Clockwise  '+signed(s.data[2],1)+'°',x,949,26,500,'#415b5b')
+  });
+  c.fillStyle='#c1d0cb';c.fillRect(64,986,1792,2);
+  text('Relative in-plane motion from a nominal 36 × 26 mm reference. No force reading or accuracy claim.',64,1040,29,520);
+  return out
+}
+$('export').onclick=()=>{
+  const out=report();if(!out)return;
+  const a=document.createElement('a');a.download='SideDot-Halo-'+(kind==='demo'?'synthetic':'local')+'.png';
+  a.href=out.toDataURL('image/png');a.click();
+  $('action').textContent='Comparison exported. Check alignment, privacy and the source label before sharing.'
+};
+initDemo();
+</script>
+</html>
